@@ -6,7 +6,7 @@ usage() {
 }
 
 bin_dir=${HOME}/.local/bin
-libexec_dir=${HOME}/.local/libexec/conflux-herder
+libexec_dir=${HOME}/.local/libexec/conflux-herdr
 real_cflx=
 
 while [ "$#" -gt 0 ]; do
@@ -67,7 +67,7 @@ if [ -z "$real_cflx" ]; then
 fi
 
 if [ -z "$real_cflx" ] || [ ! -x "$real_cflx" ]; then
-  printf '%s\n' "conflux-herder: install cflx first or pass --real-cflx PATH" >&2
+  printf '%s\n' "conflux-herdr: install cflx first or pass --real-cflx PATH" >&2
   exit 1
 fi
 
@@ -81,14 +81,14 @@ done
 real_cflx=$(CDPATH= cd -- "$(dirname -- "$real_cflx")" && pwd -P)/$(basename -- "$real_cflx")
 case "$real_cflx" in
   "$shim_path"|"$installed_wrapper"|"$script_dir/cflx")
-    printf '%s\n' "conflux-herder: refusing to wrap itself" >&2
+    printf '%s\n' "conflux-herdr: refusing to wrap itself" >&2
     exit 1
     ;;
 esac
 
 if [ -e "$shim_path" ] || [ -L "$shim_path" ]; then
   if [ ! -L "$shim_path" ]; then
-    printf '%s\n' "conflux-herder: refusing to replace unmanaged path: $shim_path" >&2
+    printf '%s\n' "conflux-herdr: refusing to replace unmanaged path: $shim_path" >&2
     exit 1
   fi
   current_target=$(readlink "$shim_path")
@@ -103,7 +103,7 @@ if [ -e "$shim_path" ] || [ -L "$shim_path" ]; then
   case "$current_target" in
     "$installed_wrapper"|"$script_dir/cflx") ;;
     *)
-      printf '%s\n' "conflux-herder: refusing to replace unmanaged symlink: $shim_path -> $current_target" >&2
+      printf '%s\n' "conflux-herdr: refusing to replace unmanaged symlink: $shim_path -> $current_target" >&2
       exit 1
       ;;
   esac

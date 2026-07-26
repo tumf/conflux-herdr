@@ -13,13 +13,13 @@ self_dir=$(CDPATH= cd -- "$(dirname -- "$self")" && pwd)
 real_cflx_file=${CFLX_HERDR_REAL_CFLX_FILE:-"$self_dir/real-cflx"}
 
 if [ ! -r "$real_cflx_file" ]; then
-  printf '%s\n' "conflux-herder: real cflx path is not configured: $real_cflx_file" >&2
+  printf '%s\n' "conflux-herdr: real cflx path is not configured: $real_cflx_file" >&2
   exit 127
 fi
 
 real_cflx=$(cat "$real_cflx_file")
 if [ ! -x "$real_cflx" ]; then
-  printf '%s\n' "conflux-herder: real cflx is not executable: $real_cflx" >&2
+  printf '%s\n' "conflux-herdr: real cflx is not executable: $real_cflx" >&2
   exit 127
 fi
 
@@ -46,7 +46,7 @@ pane_id=$HERDR_PANE_ID
 source_id=custom:tumf.cflx.$$
 poll_interval=${CFLX_HERDR_POLL_INTERVAL:-1}
 herdr_timeout=${CFLX_HERDR_TIMEOUT:-2}
-runtime_dir=$(mktemp -d "${TMPDIR:-/tmp}/conflux-herder.XXXXXX")
+runtime_dir=$(mktemp -d "${TMPDIR:-/tmp}/conflux-herdr.XXXXXX")
 lifeline=$runtime_dir/lifeline
 mkfifo "$lifeline"
 herdr_call() {

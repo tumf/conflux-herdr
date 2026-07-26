@@ -2,7 +2,7 @@
 set -eu
 
 bin_dir=${HOME}/.local/bin
-libexec_dir=${HOME}/.local/libexec/conflux-herder
+libexec_dir=${HOME}/.local/libexec/conflux-herdr
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --bin-dir)

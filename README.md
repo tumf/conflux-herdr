@@ -1,62 +1,62 @@
-# conflux-herder
+# conflux-herdr
 
-Herdr内で起動したConflux TUIをAgents一覧へ`cflx`として登録するintegration shimです。
+An integration shim that registers the Conflux TUI running inside Herdr as `cflx` in the Agents list.
 
-## 必要条件
+## Requirements
 
-- Herdr 0.7.0以上
-- `cflx`がインストール済み
-- macOSまたはLinux
+- Herdr 0.7.0 or later
+- `cflx` installed
+- macOS or Linux
 - Perl 5
-- `~/.local/bin`が本物の`cflx`より前に`PATH`へ設定済み
+- `~/.local/bin` configured in `PATH` before the real `cflx`
 
-## インストール
+## Installation
 
 ```sh
 ./install.sh
 herdr plugin link "$PWD"
 ```
 
-wrapperは`~/.local/libexec/conflux-herder`へコピーされ、`~/.local/bin/cflx`から参照されます。source checkoutを移動・削除しても動作します。
+The wrapper is copied to `~/.local/libexec/conflux-herdr` and referenced by `~/.local/bin/cflx`. It continues to work if the source checkout is moved or deleted.
 
-`herdr plugin install`のbuild hookは使用しません。Herdrはbuild後にcheckoutを移動し、plugin uninstall hookも提供しないため、PATH shimの導入には適しません。
+This project does not use the `herdr plugin install` build hook. Herdr moves the checkout after the build and provides no plugin uninstall hook, making it unsuitable for installing a PATH shim.
 
-## 利用
+## Usage
 
-Herdrのshell paneで通常どおり起動します。
+Start Conflux normally in a Herdr shell pane.
 
 ```sh
 cflx
-# または
+# or
 cflx tui
 ```
 
-TUI起動中、そのpaneがAgents一覧へ`cflx`として表示されます。
+While the TUI is running, its pane appears as `cflx` in the Agents list.
 
 - `Ready`: `idle`
 - `Running` / `Stopping`: `working`
-- 確認ダイアログ: `blocked`
-- 終了: Agents一覧から解除
+- Confirmation dialog: `blocked`
+- Exit: removed from the Agents list
 
-`cflx --version`などTUI以外のサブコマンドは登録しません。Herdr外では本物の`cflx`へそのまま委譲します。Confluxが内部起動するOpenCode/Codexには親paneのHerdr環境を継承させません。
+Non-TUI subcommands such as `cflx --version` are not registered. Outside Herdr, the shim delegates directly to the real `cflx`. OpenCode and Codex processes launched internally by Conflux do not inherit the parent pane's Herdr environment.
 
-確認:
+Verify the installation:
 
 ```sh
 command -v cflx
 herdr agent list
 ```
 
-`command -v cflx`は通常`~/.local/bin/cflx`を返します。
+`command -v cflx` normally returns `~/.local/bin/cflx`.
 
-## アンインストール
+## Uninstallation
 
 ```sh
 ./uninstall.sh
 herdr plugin unlink tumf.cflx
 ```
 
-## テスト
+## Testing
 
 ```sh
 make lint
