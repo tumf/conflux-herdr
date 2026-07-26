@@ -1,31 +1,39 @@
 #!/bin/sh
 set -eu
 
+consume() {
+  while IFS= read -r _; do :; done
+}
+
 if [ "${HERDR_ENV:-}" != 1 ] || [ -z "${HERDR_SOCKET_PATH:-}" ] || [ -z "${HERDR_PANE_ID:-}" ]; then
-  exec perl -e '1 while <STDIN>'
+  consume
+  exit 0
 fi
 
 herdr_bin=${HERDR_BIN_PATH:-$(command -v herdr || true)}
 if [ -z "$herdr_bin" ]; then
-  exec perl -e '1 while <STDIN>'
+  consume
+  exit 0
 fi
 
-exec perl -MJSON::PP -e '
-  use strict;
-  use warnings;
-  my ($herdr, $pane) = @ARGV;
-  my $source = "herdr:cflx";
-  while (my $line = <STDIN>) {
-    my $message = eval { decode_json($line) };
-    next unless ref($message) eq "HASH";
-    next unless ($message->{protocol_version} // 0) == 1;
-    my $kind = $message->{kind} // "";
-    if ($kind eq "state_changed") {
-      my $state = $message->{state} // "";
-      next unless $state eq "idle" || $state eq "working" || $state eq "blocked";
-      system $herdr, "pane", "report-agent", $pane, "--source", $source, "--agent", "cflx", "--state", $state;
-    } elsif ($kind eq "process_stopping") {
-      system $herdr, "pane", "release-agent", $pane, "--source", $source, "--agent", "cflx";
-    }
-  }
-' "$herdr_bin" "$HERDR_PANE_ID"
+while IFS= read -r message; do
+  case "$message" in
+    *'"protocol_version":1,'*) ;;
+    *) continue ;;
+  esac
+
+  case "$message" in
+    *'"kind":"state_changed"'*)
+      state=
+      case "$message" in
+        *'"state":"idle"'*) state=idle ;;
+        *'"state":"working"'*) state=working ;;
+        *'"state":"blocked"'*) state=blocked ;;
+      esac
+      [ -z "$state" ] || "$herdr_bin" pane report-agent "$HERDR_PANE_ID" --source herdr:cflx --agent cflx --state "$state" || true
+      ;;
+    *'"kind":"process_stopping"'*)
+      "$herdr_bin" pane release-agent "$HERDR_PANE_ID" --source herdr:cflx --agent cflx || true
+      ;;
+  esac
+done

@@ -5,9 +5,8 @@ A [Herdr](https://herdr.dev/) plugin pane that runs the [Conflux](https://cflx.d
 ## Requirements
 
 - Herdr 0.7.0 or later
-- `cflx` on `PATH`
+- cflx 0.6.191 or later on `PATH`
 - macOS or Linux
-- Perl 5
 
 ## Installation
 
@@ -28,16 +27,6 @@ For normal `cflx` and `cflx tui` invocations, configure Conflux's external lifec
 ```
 
 The adapter reads Conflux lifecycle JSONL on stdin and reports `idle`, `working`, and `blocked` through the Herdr pane API. Outside a Herdr pane it exits without side effects. Herdr must recognize `cflx` as a foreground agent process to create and remove the Agents entry; the adapter supplies lifecycle state only.
-
-If an older version installed `~/.local/bin/cflx`, remove that legacy shim before installing:
-
-```sh
-rm ~/.local/bin/cflx
-rm -rf ~/.local/libexec/conflux-herdr
-hash -r
-```
-
-Only remove these paths when `readlink ~/.local/bin/cflx` points to `~/.local/libexec/conflux-herdr/cflx`.
 
 ## Usage
 
