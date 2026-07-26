@@ -147,12 +147,12 @@ TEST_TMP=$tmp CFLX_HERDR_POLL_INTERVAL=0.02 CFLX_HERDR_REAL_CFLX=$tmp/bin/real-c
 
 : > "$tmp/herdr-calls"
 printf '%s\n' \
-  '{"protocol_version":1,"seq":1,"event":"process_started","mode":"tui","pid":123}' \
-  '{"protocol_version":1,"seq":2,"event":"state_changed","mode":"tui","pid":123,"state":"idle"}' \
-  '{"protocol_version":1,"seq":3,"event":"state_changed","mode":"tui","pid":123,"state":"working"}' \
-  '{"protocol_version":1,"seq":4,"event":"state_changed","mode":"tui","pid":123,"state":"blocked"}' \
-  '{"protocol_version":1,"seq":5,"event":"unknown","mode":"tui","pid":123}' \
-  '{"protocol_version":1,"seq":6,"event":"process_stopping","mode":"tui","pid":123}' |
+  '{"protocol_version":1,"sequence":1,"kind":"process_started","mode":"tui","pid":123}' \
+  '{"protocol_version":1,"sequence":2,"kind":"state_changed","mode":"tui","pid":123,"state":"idle"}' \
+  '{"protocol_version":1,"sequence":3,"kind":"state_changed","mode":"tui","pid":123,"state":"working"}' \
+  '{"protocol_version":1,"sequence":4,"kind":"state_changed","mode":"tui","pid":123,"state":"blocked"}' \
+  '{"protocol_version":1,"sequence":5,"kind":"unknown","mode":"tui","pid":123}' \
+  '{"protocol_version":1,"sequence":6,"kind":"process_stopping","mode":"tui","pid":123}' |
   TEST_TMP=$tmp HERDR_ENV=1 HERDR_SOCKET_PATH=$tmp/socket HERDR_PANE_ID=w1:p2 HERDR_BIN_PATH=$tmp/bin/herdr "$root/herdr-lifecycle-adapter"
 [ "$(sed -n '1p' "$tmp/herdr-calls")" = "pane report-agent w1:p2 --source herdr:cflx --agent cflx --state idle" ]
 [ "$(sed -n '2p' "$tmp/herdr-calls")" = "pane report-agent w1:p2 --source herdr:cflx --agent cflx --state working" ]
