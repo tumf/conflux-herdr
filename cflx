@@ -1,0 +1,132 @@
+#!/bin/sh
+set -eu
+
+self=$0
+while [ -L "$self" ]; do
+  target=$(readlink "$self")
+  case "$target" in
+    /*) self=$target ;;
+    *) self=$(dirname -- "$self")/$target ;;
+  esac
+done
+self_dir=$(CDPATH= cd -- "$(dirname -- "$self")" && pwd)
+real_cflx_file=${CFLX_HERDR_REAL_CFLX_FILE:-"$self_dir/real-cflx"}
+
+if [ ! -r "$real_cflx_file" ]; then
+  printf '%s\n' "conflux-herder: real cflx path is not configured: $real_cflx_file" >&2
+  exit 127
+fi
+
+real_cflx=$(cat "$real_cflx_file")
+if [ ! -x "$real_cflx" ]; then
+  printf '%s\n' "conflux-herder: real cflx is not executable: $real_cflx" >&2
+  exit 127
+fi
+
+run_real_cflx() {
+  unset HERDR_ENV HERDR_SOCKET_PATH HERDR_CLIENT_SOCKET_PATH HERDR_PANE_ID HERDR_TAB_ID HERDR_WORKSPACE_ID HERDR_BIN_PATH HERDR_AGENT HERDR_SESSION
+  exec "$real_cflx" "$@"
+}
+
+case ${1:-} in
+  ""|tui) ;;
+  *) run_real_cflx "$@" ;;
+esac
+
+if [ "${HERDR_ENV:-}" != 1 ] || [ -z "${HERDR_SOCKET_PATH:-}" ] || [ -z "${HERDR_PANE_ID:-}" ]; then
+  run_real_cflx "$@"
+fi
+
+herdr_bin=${HERDR_BIN_PATH:-$(command -v herdr || true)}
+if [ -z "$herdr_bin" ]; then
+  run_real_cflx "$@"
+fi
+
+pane_id=$HERDR_PANE_ID
+source_id=custom:tumf.cflx.$$
+poll_interval=${CFLX_HERDR_POLL_INTERVAL:-1}
+herdr_timeout=${CFLX_HERDR_TIMEOUT:-2}
+runtime_dir=$(mktemp -d "${TMPDIR:-/tmp}/conflux-herder.XXXXXX")
+lifeline=$runtime_dir/lifeline
+mkfifo "$lifeline"
+herdr_call() {
+  perl -MPOSIX=WNOHANG,setsid -MTime::HiRes=time,sleep -e '
+    $timeout = shift;
+    $pid = fork();
+    exit 127 unless defined $pid;
+    if (!$pid) {
+      setsid();
+      exec @ARGV;
+      exit 127;
+    }
+    $deadline = time() + $timeout;
+    while (time() < $deadline) {
+      $result = waitpid($pid, WNOHANG);
+      exit($? == -1 ? 127 : $? >> 8) if $result == $pid;
+      sleep 0.02;
+    }
+    kill "TERM", -$pid;
+    sleep 0.05;
+    kill "KILL", -$pid;
+    waitpid($pid, 0);
+    exit 124;
+  ' "$herdr_timeout" "$herdr_bin" "$@"
+}
+
+herdr_call pane report-agent "$pane_id" --source "$source_id" --agent cflx --state working >/dev/null 2>&1 || true
+(
+  cat "$lifeline" >/dev/null &
+  lifeline_pid=$!
+  release() {
+    attempts=0
+    while [ "$attempts" -lt 3 ]; do
+      result=0
+      herdr_call pane release-agent "$pane_id" --source "$source_id" --agent cflx >/dev/null 2>&1 || result=$?
+      [ "$result" -eq 0 ] && return
+      attempts=$((attempts + 1))
+      sleep "$poll_interval"
+    done
+  }
+  cleanup_monitor() {
+    kill "$lifeline_pid" 2>/dev/null || true
+    release
+    rm -rf "$runtime_dir"
+  }
+  trap cleanup_monitor 0
+  trap 'exit 0' HUP INT TERM
+  state=working
+  while kill -0 "$lifeline_pid" 2>/dev/null; do
+    if screen=$(herdr_call pane read "$pane_id" --source detection 2>/dev/null); then
+      case "$screen" in
+        *"[Confirm Delete]"*|*"[Confirm Kill]"*|*" Status ("*": retry,"*) state=blocked ;;
+        *"[Running]"*|*"[Running "*|*"[Stopping]"*) state=working ;;
+        *"[Ready]"*|*" Status ("*": resume,"*) state=idle ;;
+        *"[QR Code]"*) ;;
+        *"Conflux"*) state=unknown ;;
+      esac
+    fi
+    herdr_call pane report-agent "$pane_id" --source "$source_id" --agent cflx --state "$state" >/dev/null 2>&1 || true
+    sleep "$poll_interval"
+  done
+) </dev/null >/dev/null 2>&1 &
+
+unset HERDR_ENV HERDR_SOCKET_PATH HERDR_CLIENT_SOCKET_PATH HERDR_PANE_ID HERDR_TAB_ID HERDR_WORKSPACE_ID HERDR_BIN_PATH HERDR_AGENT HERDR_SESSION
+exec perl -MFcntl=F_SETFD,FD_CLOEXEC -e '
+  $lifeline = shift;
+  $program = shift;
+  open $writer, ">", $lifeline or exit 127;
+  fcntl($writer, F_SETFD, FD_CLOEXEC) or exit 127;
+  $pid = fork();
+  exit 127 unless defined $pid;
+  if (!$pid) {
+    exec $program, @ARGV;
+    exit 127;
+  }
+  $SIG{HUP} = sub { kill "HUP", $pid; };
+  $SIG{INT} = sub { kill "INT", $pid; };
+  $SIG{TERM} = sub { kill "TERM", $pid; };
+  while (waitpid($pid, 0) < 0) {}
+  $status = $?;
+  close $writer;
+  exit($status == -1 ? 127 : $status & 127 ? 128 + ($status & 127) : $status >> 8);
+' "$lifeline" "$real_cflx" "$@"
