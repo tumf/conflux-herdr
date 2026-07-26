@@ -146,6 +146,31 @@ TEST_TMP=$tmp CFLX_HERDR_POLL_INTERVAL=0.02 CFLX_HERDR_REAL_CFLX=$tmp/bin/real-c
 [ "$(cat "$tmp/args")" = "--version" ]
 
 : > "$tmp/herdr-calls"
+printf '%s\n' \
+  '{"protocol_version":1,"seq":1,"event":"process_started","mode":"tui","pid":123}' \
+  '{"protocol_version":1,"seq":2,"event":"state_changed","mode":"tui","pid":123,"state":"idle"}' \
+  '{"protocol_version":1,"seq":3,"event":"state_changed","mode":"tui","pid":123,"state":"working"}' \
+  '{"protocol_version":1,"seq":4,"event":"state_changed","mode":"tui","pid":123,"state":"blocked"}' \
+  '{"protocol_version":1,"seq":5,"event":"unknown","mode":"tui","pid":123}' \
+  '{"protocol_version":1,"seq":6,"event":"process_stopping","mode":"tui","pid":123}' |
+  TEST_TMP=$tmp HERDR_ENV=1 HERDR_SOCKET_PATH=$tmp/socket HERDR_PANE_ID=w1:p2 HERDR_BIN_PATH=$tmp/bin/herdr "$root/herdr-lifecycle-adapter"
+[ "$(sed -n '1p' "$tmp/herdr-calls")" = "pane report-agent w1:p2 --source herdr:cflx --agent cflx --state idle" ]
+[ "$(sed -n '2p' "$tmp/herdr-calls")" = "pane report-agent w1:p2 --source herdr:cflx --agent cflx --state working" ]
+[ "$(sed -n '3p' "$tmp/herdr-calls")" = "pane report-agent w1:p2 --source herdr:cflx --agent cflx --state blocked" ]
+[ "$(sed -n '4p' "$tmp/herdr-calls")" = "pane release-agent w1:p2 --source herdr:cflx --agent cflx" ]
+[ "$(wc -l < "$tmp/herdr-calls" | tr -d ' ')" = 4 ]
+
+mkdir "$tmp/noop"
+printf '%s\n' '{"protocol_version":1,"seq":1,"event":"state_changed","mode":"tui","pid":123,"state":"idle"}' |
+  TEST_TMP=$tmp/noop HERDR_ENV=0 HERDR_BIN_PATH=$tmp/bin/herdr "$root/herdr-lifecycle-adapter"
+[ ! -e "$tmp/noop/herdr-calls" ]
+
+: > "$tmp/herdr-calls"
+printf '%s\n' 'not-json' '{"protocol_version":2,"seq":1,"event":"state_changed","mode":"tui","pid":123,"state":"idle"}' |
+  TEST_TMP=$tmp HERDR_ENV=1 HERDR_SOCKET_PATH=$tmp/socket HERDR_PANE_ID=w1:p2 HERDR_BIN_PATH=$tmp/bin/herdr "$root/herdr-lifecycle-adapter"
+[ ! -s "$tmp/herdr-calls" ]
+
+: > "$tmp/herdr-calls"
 TEST_TMP=$tmp HERDR_BIN_PATH=$tmp/bin/herdr "$root/install.sh"
 physical_root=$(CDPATH= cd -- "$root" && pwd -P)
 [ "$(cat "$tmp/herdr-calls")" = "plugin link $physical_root" ]

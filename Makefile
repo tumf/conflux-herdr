@@ -4,4 +4,4 @@ test:
 	./tests/test.sh
 
 lint:
-	sh -n cflx install.sh uninstall.sh tests/test.sh
+	sh -n cflx herdr-lifecycle-adapter install.sh uninstall.sh tests/test.sh

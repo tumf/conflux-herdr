@@ -17,6 +17,18 @@ A [Herdr](https://herdr.dev/) plugin pane that runs the [Conflux](https://cflx.d
 
 The plugin uses Herdr's official plugin pane and agent-state CLI APIs. It does not replace or wrap the `cflx` command on `PATH`.
 
+For normal `cflx` and `cflx tui` invocations, configure Conflux's external lifecycle integration with this plugin's adapter:
+
+```jsonc
+{
+  "lifecycle_integration": {
+    "command": ["/path/to/conflux-herdr/herdr-lifecycle-adapter"]
+  }
+}
+```
+
+The adapter reads Conflux lifecycle JSONL on stdin and reports `idle`, `working`, and `blocked` through the Herdr pane API. Outside a Herdr pane it exits without side effects. Herdr must recognize `cflx` as a foreground agent process to create and remove the Agents entry; the adapter supplies lifecycle state only.
+
 If an older version installed `~/.local/bin/cflx`, remove that legacy shim before installing:
 
 ```sh

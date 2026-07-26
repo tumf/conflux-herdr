@@ -1,6 +1,6 @@
 id = "tumf.cflx"
 name = "Conflux"
-version = "0.3.0"
+version = "0.4.0"
 min_herdr_version = "0.7.0"
 description = "Run the Conflux TUI as a Herdr-managed plugin pane"
 platforms = ["linux", "macos"]

@@ -1,0 +1,31 @@
+#!/bin/sh
+set -eu
+
+if [ "${HERDR_ENV:-}" != 1 ] || [ -z "${HERDR_SOCKET_PATH:-}" ] || [ -z "${HERDR_PANE_ID:-}" ]; then
+  exec perl -e '1 while <STDIN>'
+fi
+
+herdr_bin=${HERDR_BIN_PATH:-$(command -v herdr || true)}
+if [ -z "$herdr_bin" ]; then
+  exec perl -e '1 while <STDIN>'
+fi
+
+exec perl -MJSON::PP -e '
+  use strict;
+  use warnings;
+  my ($herdr, $pane) = @ARGV;
+  my $source = "herdr:cflx";
+  while (my $line = <STDIN>) {
+    my $message = eval { decode_json($line) };
+    next unless ref($message) eq "HASH";
+    next unless ($message->{protocol_version} // 0) == 1;
+    my $event = $message->{event} // "";
+    if ($event eq "state_changed") {
+      my $state = $message->{state} // "";
+      next unless $state eq "idle" || $state eq "working" || $state eq "blocked";
+      system $herdr, "pane", "report-agent", $pane, "--source", $source, "--agent", "cflx", "--state", $state;
+    } elsif ($event eq "process_stopping") {
+      system $herdr, "pane", "release-agent", $pane, "--source", $source, "--agent", "cflx";
+    }
+  }
+' "$herdr_bin" "$HERDR_PANE_ID"
