@@ -1,6 +1,12 @@
 id = "tumf.cflx"
 name = "Conflux"
-version = "0.2.0"
+version = "0.3.0"
 min_herdr_version = "0.7.0"
-description = "Automatically register cflx TUI processes in the Herdr Agents list"
+description = "Run the Conflux TUI as a Herdr-managed plugin pane"
 platforms = ["linux", "macos"]
+
+[[panes]]
+id = "tui"
+title = "Conflux"
+placement = "tab"
+command = ["sh", "-c", "exec \"$HERDR_PLUGIN_ROOT/cflx\" tui"]

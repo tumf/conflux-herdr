@@ -1,25 +1,9 @@
 #!/bin/sh
 set -eu
 
-self=$0
-while [ -L "$self" ]; do
-  target=$(readlink "$self")
-  case "$target" in
-    /*) self=$target ;;
-    *) self=$(dirname -- "$self")/$target ;;
-  esac
-done
-self_dir=$(CDPATH= cd -- "$(dirname -- "$self")" && pwd)
-real_cflx_file=${CFLX_HERDR_REAL_CFLX_FILE:-"$self_dir/real-cflx"}
-
-if [ ! -r "$real_cflx_file" ]; then
-  printf '%s\n' "conflux-herdr: real cflx path is not configured: $real_cflx_file" >&2
-  exit 127
-fi
-
-real_cflx=$(cat "$real_cflx_file")
-if [ ! -x "$real_cflx" ]; then
-  printf '%s\n' "conflux-herdr: real cflx is not executable: $real_cflx" >&2
+real_cflx=${CFLX_HERDR_REAL_CFLX:-$(command -v cflx || true)}
+if [ -z "$real_cflx" ] || [ ! -x "$real_cflx" ]; then
+  printf '%s\n' "conflux-herdr: cflx is not installed or executable" >&2
   exit 127
 fi
 
