@@ -1,6 +1,6 @@
 # conflux-herdr
 
-A Herdr plugin pane that runs the Conflux TUI and reports its lifecycle state to the Agents list.
+A [Herdr](https://herdr.dev/) plugin pane that runs the [Conflux](https://cflx.dev/) TUI and reports its lifecycle state to the Agents list.
 
 ## Requirements
 
