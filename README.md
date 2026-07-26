@@ -14,7 +14,7 @@ A [Herdr](https://herdr.dev/) plugin pane that runs the [Conflux](https://cflx.d
 ./install.sh
 ```
 
-The plugin uses Herdr's official plugin pane and agent-state CLI APIs. It does not replace or wrap the `cflx` command on `PATH`.
+The plugin uses Herdr's plugin pane and agent-state CLI APIs.
 
 For normal `cflx` and `cflx tui` invocations, configure Conflux's external lifecycle integration with this plugin's adapter:
 
